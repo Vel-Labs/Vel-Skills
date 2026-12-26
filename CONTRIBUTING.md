@@ -28,6 +28,7 @@ metadata:
   reviewed-by: <person or agent>
   review-every-days: "90"       # 14 to 30 for external and adapted
   review-due: "YYYY-MM-DD"      # reviewed + review-every-days
+  keep: "YYYY-MM-DD"            # optional: kept by a person's decision on this day
   notes: <one line shown in the index>
 ---
 ```
@@ -64,6 +65,8 @@ A person decides to retire a skill. What happens to its folder depends on who ho
 - **Internal skills** (`origin: internal`) exist only here, so they are archived. Move the folder with `git mv` to `archive/<group>/<kebab-name>/`. `archive/` sits outside `skills/`, so the index and the review check skip it. Never link an archived skill into an agent's skills directory. To bring one back, move it into `skills/` again and review it.
 - **External and adapted skills** are deleted, not archived. The vendor holds the original, and a pinned copy that nobody reviews only goes out of date. Add an entry to [RETIRED.md](RETIRED.md) with the skill's name, its `source` and `source-ref`, the date, the reason, and what our copy changed. To bring one back, adopt the vendor's current version as a new skill.
 - **Private skills** move to a folder in `private/archive/` named for the day they were retired, as that folder's own README says.
+
+To keep a skill that the lifecycle report lists as a retire candidate, add `keep: "YYYY-MM-DD"` to its metadata with the day of the decision. The report then lists it under "Kept on purpose". Only a person adds or removes this line. Remove it when the decision no longer holds.
 
 For each retired skill:
 

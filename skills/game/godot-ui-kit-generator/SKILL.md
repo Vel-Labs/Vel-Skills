@@ -9,6 +9,7 @@ metadata:
   reviewed-by: Codex (GPT-6)
   review-every-days: "90"
   review-due: "2027-02-12"
+  keep: "2026-12-26"
   notes: Scaffolds mobile-first HUD and menu resources. Personal Godot workflow tooling for game development and art.
 ---
 
