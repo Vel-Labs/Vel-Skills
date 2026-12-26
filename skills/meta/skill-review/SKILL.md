@@ -46,8 +46,8 @@ read it critically, and agents check that date when they use it.
 - Publishing a skill that contains secrets, personal data or employer/client data.
 - Retiring, moving or unlinking a skill on the report's word. The report lists
   candidates; a person decides.
-- Adding a `keep` line to clear a skill from the candidates without a person's
-  decision.
+- Adding or renewing a `keep` line to clear a skill from the candidates without
+  a person's decision.
 
 ## The metadata every skill carries
 
@@ -61,7 +61,7 @@ metadata:
   reviewed-by: <person or agent>
   review-every-days: "<N>"                     # internal 90; external and adapted 14 to 30
   review-due: "YYYY-MM-DD"                     # reviewed + review-every-days
-  keep: "YYYY-MM-DD"                           # optional: kept by a person's decision on this day
+  keep: "YYYY-MM-DD"                           # optional: kept by a person's decision on this day; lasts 180 days
   notes: <one line for the index: what to know before using it>
 ```
 
@@ -69,7 +69,9 @@ Use `notes` for anything a person should see in the index at a glance, for
 example "Upstream telemetry removed; guides only" or "Needs a paid API key".
 
 `keep` records that a person chose to keep a skill the lifecycle report listed
-as a retire candidate. Add or remove it only when that person says so.
+as a retire candidate. It is a renewal, not a permanent pass: it lasts 180 days,
+and it does not excuse the skill from its reviews. Add, renew or remove it only
+when that person says so.
 
 ## Workflow
 
@@ -126,7 +128,9 @@ python3 skills/meta/skill-review/lifecycle_report.py --include-private \
 3. For each candidate a person decides: retire it per "Retiring a skill" in
    [CONTRIBUTING.md](../../../CONTRIBUTING.md), or keep it by adding
    `keep: "YYYY-MM-DD"` with the day of the decision. Kept skills move to
-   "Kept on purpose" and still need their reviews.
+   "Kept on purpose" and still need their reviews. The decision lasts 180 days
+   (`--keep-days`). After that the skill is a candidate again, marked "lapsed",
+   until the person renews the date or retires it.
 4. "Install drift" lists copies, broken links, links that leave the library and
    skills kept outside it. Reconcile each from the library.
 5. Use comes from the agents' local session files. The first run reads them all;
