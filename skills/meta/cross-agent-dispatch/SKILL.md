@@ -9,7 +9,7 @@ metadata:
   reviewed-by: Claude (Opus 5.5)
   review-every-days: "90"
   review-due: "2027-02-19"
-  notes: "Checked with codex-cli 0.162.0 and Claude Code 2.1.294. Brief checklist and templates by kind of work. 2026-11-21: added orchestration roles (Claude lead, Opus design lead, steward worker); Codex tiers moved to GPT-6.2 Sol and Astra; Astra and Terra at medium. Model tiers are guidance; a project's own model decisions win."
+  notes: "Checked with codex-cli 0.162.0 and Claude Code 2.1.294. Brief checklist and templates by kind of work. 2026-11-21: added orchestration roles (Claude lead, Opus design lead, steward worker); Codex tiers moved to GPT-6.2 Sol and Astra; Astra and Terra at medium. Model tiers are guidance; a project's own model decisions win. 2026-12-24: every Codex run names its sandbox and approval setting instead of inheriting Codex's config; flags and sandbox limits checked with codex-cli 0.177.1."
 ---
 
 # Cross-agent dispatch (Claude Code ⇄ Codex)
@@ -65,6 +65,9 @@ own agent rules still apply to the worker.
   checks, and compare against the brief first.
 - **Runs are non-interactive.** Nobody answers the worker's questions. Every
   brief says so and tells the worker to record blockers and continue.
+- **Every run names its own access.** The dispatcher passes the sandbox or
+  permission mode on the command line, the tightest the brief allows, and
+  never relies on the other agent's config default.
 - **Wake on exit, don't poll.** Start the CLI as a background command so the
   host tells the dispatcher when it exits.
 
@@ -213,25 +216,44 @@ A resume costs a full round trip, so a ruling must be complete. Use
 
    ```bash
    codex exec -m <model> -c model_reasoning_effort=<effort> \
+     -s <sandbox> -c approval_policy=never \
      -C <worktree> -o <run-dir>/last-message.md \
      - < <run-dir>/brief.md > <run-dir>/codex.log 2>&1
    ```
 
-   - Codex uses the sandbox and approval policy from its config. A background
-     run cannot answer approval prompts, so the config or flags must not need
-     them. For a read-only task add `-s read-only`.
+   - **Name the sandbox on every run.** Never leave it to Codex's config: the
+     default there can change, and a run that inherits it may get more access
+     than the task needs. Pick the tightest row that fits the brief:
+
+     | `-s` value | Use for | What the worker cannot do |
+     |---|---|---|
+     | `read-only` | Reviews, research, questions | Write any file; reach the network from a shell command |
+     | `workspace-write` | Edits the dispatcher will commit: mechanical changes, docs, fixtures | `git add` or `git commit` (a worktree's git data sits outside it); reach the network or localhost; start a local server; drive apps or the iOS simulator; write outside the worktree and the temp folders |
+     | `danger-full-access` | Builds that must commit, install packages, run a local server or browser tests, push a branch or open a PR | Nothing is blocked. Use it only in a dedicated worktree, and only when the brief needs something the row above blocks |
+
+   - **`-c approval_policy=never` on every run.** A background run cannot
+     answer an approval prompt. With `never`, a command the sandbox blocks
+     fails and the worker carries on.
+   - **Tell the worker what its sandbox blocks.** For example: "You cannot
+     commit or use the network. Leave the changes uncommitted and say so in
+     the end message." Otherwise it spends the run on the failure.
    - `-o` writes only the final message. The log holds the full transcript.
 4. When the host wakes you, read `last-message.md` first, then the log if
-   needed. The log header has the session id:
+   needed. The log header shows the approval and sandbox the run really used,
+   and the session id. Check the first two against what you passed:
 
    ```bash
-   grep -m1 'session id' <run-dir>/codex.log
+   grep -m3 -E '^(approval|sandbox|session id):' <run-dir>/codex.log
    ```
 
-5. Follow up in the same Codex session, again in the background:
+5. Follow up in the same Codex session, again in the background. `resume` has
+   no `-s` flag, so pass the first run's sandbox with `-c`, and check the
+   header again:
 
    ```bash
-   codex exec resume <session-id> -o <run-dir>/last-message-2.md \
+   codex exec resume <session-id> \
+     -c sandbox_mode=<sandbox> -c approval_policy=never \
+     -o <run-dir>/last-message-2.md \
      - < <run-dir>/followup.md > <run-dir>/codex-2.log 2>&1
    ```
 
@@ -291,6 +313,8 @@ A resume costs a full round trip, so a ruling must be complete. Use
 ## Checks
 
 - Before dispatch, the brief passes the brief checklist.
+- The run's log header shows the sandbox and approval setting the dispatcher
+  passed.
 - The worker's final message exists and names the checks it ran.
 - The dispatcher reran those checks and they pass.
 - The diff touches only the allowed paths.
@@ -305,6 +329,7 @@ A resume costs a full round trip, so a ruling must be complete. Use
 | Worker put code in the wrong layer, or flagged the layer as a blocker | Allow the layer the standards require, resume, and check allowed files against the standards before dispatch. |
 | Each merge to main forces every other branch to re-merge and regenerate | Pick a merge order, batch the resumes, and pre-assign generated files. |
 | Worker and dispatcher both run the full gate on every head | After a docs-only or generated-only main merge, the worker runs the fast gate. |
+| Codex worker says it could not commit, reach the network or start a server | The sandbox blocked it. Do that step as the dispatcher, or run again one level up and say why in the report. |
 | `codex exec` exits at once | Read the log: wrong slug, bad `-c` value, or a sign-in problem. Check the models cache. |
 | `claude -p` hangs | It was waiting on stdin or a prompt. Redirect stdin from the brief and pass `--permission-prompts none`. |
 | `claude.json` has `"is_error": true` with "Failed to authenticate" | The CLI is signed out. Ask the person to run `claude auth login`. |
