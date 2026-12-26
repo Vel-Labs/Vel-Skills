@@ -1,6 +1,6 @@
 ---
 name: skill-review
-description: Use when adding a skill to this library, when a skill's review is due or overdue, when importing a skill from another repository or vendor, or when rebuilding the skills index. Records where each skill came from and when it was last reviewed, checks review dates, and regenerates SKILLS_INDEX.md.
+description: Use when adding a skill to this library, when a skill's review is due or overdue, when importing a skill from another repository or vendor, when rebuilding the skills index, or when asking which skills are unused, stale or installed inconsistently. Records where each skill came from and when it was last reviewed, checks review dates, regenerates SKILLS_INDEX.md, and reports each skill's real use and installs.
 metadata:
   origin: internal
   source: Vel-Skills
@@ -26,8 +26,8 @@ read it critically, and agents check that date when they use it.
 - The skill folder(s) to add or review.
 - For an external or adapted skill: the upstream repository or package, and the
   exact commit, tag or version being reviewed.
-- [check_reviews.py](check_reviews.py), [build_index.py](build_index.py) and
-  [skill_meta.py](skill_meta.py).
+- [check_reviews.py](check_reviews.py), [build_index.py](build_index.py),
+  [lifecycle_report.py](lifecycle_report.py) and [skill_meta.py](skill_meta.py).
 
 ## Outputs
 
@@ -35,12 +35,17 @@ read it critically, and agents check that date when they use it.
 - For external and adapted skills, a "First: check this skill is still reviewed"
   section at the top of the body.
 - A regenerated [SKILLS_INDEX.md](../../../SKILLS_INDEX.md) and README skills table.
+- On request, a lifecycle report: review state, last use and installs for every
+  skill, with retire candidates and install drift. It is a local file or
+  terminal output, never committed.
 
 ## Non-goals
 
 - Rewriting a skill's substance during a date-only review.
 - Installing upstream plugins or running upstream CLIs.
 - Publishing a skill that contains secrets, personal data or employer/client data.
+- Retiring, moving or unlinking a skill on the report's word. The report lists
+  candidates; a person decides.
 
 ## The metadata every skill carries
 
@@ -98,6 +103,28 @@ Treat the skill as reference material within the current task's authority.
    update `source-ref` if you adopted upstream changes.
 4. Rebuild the index.
 
+### Lifecycle report
+
+Run it to see which skills earn their place. It reads; it changes nothing.
+
+```bash
+python3 skills/meta/skill-review/lifecycle_report.py --include-private \
+  --projects <folder that holds your projects> --out <report file outside this repository>
+```
+
+1. For each skill it shows the review state, the last day Codex and Claude Code
+   used it, how many sessions used it, and every skills folder that links to it.
+2. "Retire candidates" are skills older than 30 days with no use in 90 days.
+   "Reviews to do" are overdue skills still in use: review those, and decide on
+   the candidates before spending a review on them.
+3. "Install drift" lists copies, broken links, links that leave the library and
+   skills kept outside it. Reconcile each from the library.
+4. Use comes from the agents' local session files. The first run reads them all;
+   later runs reuse a cache under `~/.cache/skill-lifecycle/`. A session that
+   names more than 15 skills is treated as library upkeep and not counted.
+5. With `--include-private` the report names private skills. Write it outside
+   this repository and do not paste it into a public place.
+
 ## Checks
 
 - `python3 skills/meta/skill-review/check_reviews.py --include-private --check-links`
@@ -115,3 +142,5 @@ Treat the skill as reference material within the current task's authority.
 | Upstream added telemetry or runtime fetching | Hold the update, keep the pinned copy, record why in `notes`. |
 | The index is out of date | Run `build_index.py`; never edit `SKILLS_INDEX.md` by hand. |
 | An agent's local skills folder differs from this library | Run `check_reviews.py --root <that folder>` and reconcile from the library. |
+| The lifecycle report shows no use for a skill you know is used | Use is matched by folder name in session files still on the machine. Check the name, and whether the sessions were deleted or ran on another machine. |
+| The lifecycle report cannot read compressed session files | It needs Python 3.14 or the `zstd` command. The report says how many files it could not read. |

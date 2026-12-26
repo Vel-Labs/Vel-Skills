@@ -52,6 +52,13 @@ python3 skills/meta/skill-review/check_reviews.py
 python3 skills/meta/skill-review/check_reviews.py --include-private --check-links
 ```
 
+To see which skills are used, stale or installed inconsistently, run the
+report. It reads the agents' local session files and changes nothing:
+
+```bash
+python3 skills/meta/skill-review/lifecycle_report.py --projects <projects folder>
+```
+
 ## Skills
 
 <!-- skills-table:start -->
@@ -90,7 +97,7 @@ python3 skills/meta/skill-review/check_reviews.py --include-private --check-link
 | [project-personalize](skills/meta/project-personalize/SKILL.md) | meta | Convert the scaffold into a real project by running the initializer, replacing placeholders, updating project contracts, and preserving contract/core/test governance boundaries. | 2027-02-12 |
 | [promote-work](skills/meta/promote-work/SKILL.md) | meta | Move work from capture or draft state into active, reviewed, accepted, or archived state without losing context. | 2027-02-12 |
 | [resume-tailoring](skills/meta/resume-tailoring/SKILL.md) | meta | Tailor evidence-backed resumes to job descriptions while preserving benchmark specificity, recovering prior answers, interviewing only for material gaps, and verifying PDF and DOCX exports. | 2027-02-12 |
-| [skill-review](skills/meta/skill-review/SKILL.md) | meta | Use when adding a skill to this library, when a skill's review is due or overdue, when importing a skill from another repository or vendor, or when rebuilding the skills index. Records where each skill came from and when it was last reviewed, checks review dates, and regenerates SKILLS_INDEX.md. | 2027-02-12 |
+| [skill-review](skills/meta/skill-review/SKILL.md) | meta | Use when adding a skill to this library, when a skill's review is due or overdue, when importing a skill from another repository or vendor, when rebuilding the skills index, or when asking which skills are unused, stale or installed inconsistently. Records where each skill came from and when it was last reviewed, checks review dates, regenerates SKILLS_INDEX.md, and reports each skill's real use and installs. | 2027-02-12 |
 | [workflow-packaging-audit](skills/meta/workflow-packaging-audit/SKILL.md) | meta | Look back across recent work history to find repeated manual workflows worth packaging as skills, subagents, automations, extensions, or deliberate skips. | 2027-02-12 |
 | [yeet](skills/meta/yeet/SKILL.md) | meta | Use only when the user explicitly asks to stage, commit, push, and open a GitHub pull request in one flow using the GitHub CLI (`gh`). | 2026-12-14 |
 | [dogfood](skills/testing/dogfood/SKILL.md) | testing | Dogfood an application through independent first-time-user journeys in real browsers, consolidate evidence, and verify authorized fixes. Use for hands-on product dogfooding and launch-readiness checks. | 2027-02-12 |
