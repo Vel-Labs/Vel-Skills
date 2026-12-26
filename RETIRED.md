@@ -26,3 +26,11 @@ From [anthropics/skills](https://github.com/anthropics/skills), `skills/`, pinne
 |---|---|---|---|
 | canvas-design | `skills/design/` | Claude ships this skill built in | Removed runtime font fetching; replaced a fixed output location |
 | internal-comms | `skills/meta/` | Claude ships this skill built in | Unchanged copy |
+
+One more the same day, overdue for review and last used in August 2026. Last present at commit `82cfe2d`.
+
+From [openai/skills](https://github.com/openai/skills), `skills/.curated/`, pinned at `49f948faa9258a0c61caceaf225e179651397431`:
+
+| Skill | Was at | Why retired | What our copy changed |
+|---|---|---|---|
+| cli-creator | `skills/meta/` | Not used in four months | Unchanged copy |
