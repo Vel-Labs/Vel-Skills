@@ -57,6 +57,20 @@ No secrets, tokens, personal data, or employer/client data anywhere in a skill: 
 
 Scripts must be portable (no absolute machine paths). Prefer paths relative to the skill file, a temporary directory from the standard library, and flags the caller passes in. Do not commit virtualenvs, bytecode caches, or screen recordings. A sample video belongs under `examples/` only (see `.gitignore`).
 
+## Retiring a skill
+
+A person decides to retire a skill. What happens to its folder depends on who holds the original.
+
+- **Internal skills** (`origin: internal`) exist only here, so they are archived. Move the folder with `git mv` to `archive/<group>/<kebab-name>/`. `archive/` sits outside `skills/`, so the index and the review check skip it. Never link an archived skill into an agent's skills directory. To bring one back, move it into `skills/` again and review it.
+- **External and adapted skills** are deleted, not archived. The vendor holds the original, and a pinned copy that nobody reviews only goes out of date. Add an entry to [RETIRED.md](RETIRED.md) with the skill's name, its `source` and `source-ref`, the date, the reason, and what our copy changed. To bring one back, adopt the vendor's current version as a new skill.
+- **Private skills** move to `private/archive/<name>/`.
+
+For each retired skill:
+
+1. Remove its links from every agent skills directory. A link to a moved or deleted folder breaks.
+2. Search the library for its name and fix or remove each reference.
+3. Run `build_index.py` and `check_reviews.py`, then open a pull request as for any other change.
+
 ## New-skill checklist
 
 - [ ] Folder is `skills/<group>/<kebab-name>/`, and `name` in the frontmatter matches `<kebab-name>`.

@@ -10,9 +10,11 @@ Each skill is a folder: a `SKILL.md` plus the helper files it names. Cursor, Cod
 skills/<group>/<kebab-name>/   # one skill; SKILL.md plus helpers
   SKILL.md
 templates/SKILL_TEMPLATE.md     # blank skeleton for a new skill
+archive/<group>/<kebab-name>/   # retired internal skills; not indexed, not installed
 private/                        # optional local directory, ignored by git
 SKILLS_INDEX.md                 # grouped index with review dates (generated)
-CONTRIBUTING.md                 # skill contract and new-skill checklist
+RETIRED.md                      # record of vendor skills that were removed
+CONTRIBUTING.md                 # skill contract, retiring a skill, new-skill checklist
 ```
 
 `<group>` is a short topic (`media`, and others as they are added). `<kebab-name>` matches the `name` in that skill's frontmatter. Helper scripts and notes stay inside the skill folder and are referenced by relative path.
