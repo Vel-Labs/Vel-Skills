@@ -63,7 +63,7 @@ A person decides to retire a skill. What happens to its folder depends on who ho
 
 - **Internal skills** (`origin: internal`) exist only here, so they are archived. Move the folder with `git mv` to `archive/<group>/<kebab-name>/`. `archive/` sits outside `skills/`, so the index and the review check skip it. Never link an archived skill into an agent's skills directory. To bring one back, move it into `skills/` again and review it.
 - **External and adapted skills** are deleted, not archived. The vendor holds the original, and a pinned copy that nobody reviews only goes out of date. Add an entry to [RETIRED.md](RETIRED.md) with the skill's name, its `source` and `source-ref`, the date, the reason, and what our copy changed. To bring one back, adopt the vendor's current version as a new skill.
-- **Private skills** move to `private/archive/<name>/`.
+- **Private skills** move to a folder in `private/archive/` named for the day they were retired, as that folder's own README says.
 
 For each retired skill:
 
