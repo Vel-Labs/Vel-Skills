@@ -34,7 +34,7 @@ class Skill:
         if upstream and not self.license:
             found.append("missing license")
         dates = {}
-        for key in ("created", "reviewed", "review-due"):
+        for key in ("created", "reviewed", "review-due", "keep"):
             if self.meta.get(key):
                 try:
                     value = date.fromisoformat(self.meta[key])

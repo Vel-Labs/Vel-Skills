@@ -5,7 +5,7 @@ Usage:
     python3 lifecycle_report.py [--include-private] [--projects DIR ...] [--depth N]
                                 [--library DIR] [--out FILE] [--no-usage]
                                 [--today YYYY-MM-DD] [--stale-days N] [--new-days N]
-                                [--bulk N] [--cache FILE]
+                                [--bulk N] [--keep-days N] [--cache FILE]
 
 For every skill in the library this file belongs to (or --library), shows:
   - review state, from the same metadata check_reviews.py reads
@@ -13,7 +13,11 @@ For every skill in the library this file belongs to (or --library), shows:
   - where it is installed: each agent's skills folder, plus any `.agents/skills`
     or `.claude/skills` folder found under --projects
 and lists retire candidates and install drift (copies, broken links, links that
-leave the library). A session that names more than --bulk skills (default 15) is
+leave the library). A skill whose metadata has `keep: "YYYY-MM-DD"` was kept by
+a person's decision on that day. The decision lasts --keep-days (default 180):
+until then the skill is listed under "Kept on purpose", and after that it is a
+retire candidate again until a person renews the date or retires it. A kept
+skill still needs its reviews. A session that names more than --bulk skills (default 15) is
 library upkeep, not use, and is left out of the use counts. Private skills are included only with --include-private, so
 the report then names them: keep that output out of public places.
 
@@ -67,11 +71,20 @@ def library_skills(library: Path, include_private: bool) -> list[dict]:
             skill = read(item["path"])
             item["origin"] = skill.origin or "?"
             item["created"] = skill.meta.get("created", "")
+            item["keep"] = kept_on(skill.meta.get("keep", ""))
             item["problems"] = skill.problems()
             item["due"] = skill.due()
         except (OSError, UnicodeError):
-            item.update(origin="?", created="", problems=["cannot read metadata"], due=None)
+            item.update(origin="?", created="", keep="", problems=["cannot read metadata"], due=None)
     return found
+
+
+def kept_on(value: str) -> str:
+    """The day in a skill's `keep` line, or "" when it has none or it is not a date."""
+    try:
+        return value if date.fromisoformat(value).isoformat() == value else ""
+    except ValueError:
+        return ""
 
 
 def review_state(item: dict, today: date, soon: date) -> str:
@@ -329,6 +342,11 @@ def build(args) -> str:
     header = ["Skill", "Origin", "Review", "Use", "Last in Codex", "Last in Claude", "Sessions", "Installs"]
     count = lambda test: sum(1 for item in rows if test(item))  # noqa: E731
     unused = [i for i in rows if i["use"] in ("never used", "not used lately")]
+    for item in rows:
+        item["renew"] = date.fromisoformat(item["keep"]) + timedelta(days=args.keep_days) if item["keep"] else None
+    kept = [i for i in rows if i["renew"] and i["renew"] >= today]
+    candidates = [i for i in unused if i not in kept]
+    lapsed = [i for i in candidates if i["renew"]]
     late = [i for i in rows if i["review"] in ("OVERDUE", "MISSING")]
     out = [f"# Skills lifecycle report, {today}", ""]
     scope = "public and private" if args.include_private else "public only"
@@ -342,18 +360,31 @@ def build(args) -> str:
         ["Never used", count(lambda i: i["use"] == "never used")],
         ["New (under %d days old, not judged)" % args.new_days, count(lambda i: i["use"] == "new")],
         ["New and not used yet", count(lambda i: i["use"] == "new" and not i["sessions"])],
+        ["Retire candidates", len(candidates)],
+        ["Kept on purpose", len(kept)],
+        ["Keep decisions lapsed", len(lapsed)],
         ["Installed nowhere", count(lambda i: not i["places"])],
         ["Install drift findings", len(drift)],
     ])
 
     out += ["## Retire candidates", "",
             f"Not used in the last {args.stale_days} days, or never, and older than {args.new_days} days. "
-            "Retiring is a person's decision.", ""]
-    out += table(header, [line(i) for i in sorted(unused, key=lambda i: (i["codex"] or i["claude"], i["label"]))])
+            "Retiring is a person's decision. To keep one, add `keep: \"YYYY-MM-DD\"` to its metadata, "
+            f"or renew the date if its keep decision lapsed. A keep decision lasts {args.keep_days} days.", ""]
+    out += table(header + ["Keep decision"],
+                 [line(i) + [f"lapsed {i['renew']}" if i["renew"] else "-"]
+                  for i in sorted(candidates, key=lambda i: (i["codex"] or i["claude"], i["label"]))])
 
-    out += ["## Reviews to do", "", "Overdue or missing metadata, and still in use or new. "
-            "Overdue skills that are also unused are in the list above instead.", ""]
-    out += table(header, [line(i) for i in late if i not in unused])
+    out += ["## Kept on purpose", "",
+            f"A person decided to keep these on the day shown. The decision lasts {args.keep_days} days: after "
+            "\"Renew by\" the skill is a retire candidate again until a person renews the date or retires it. "
+            "Kept skills still need their reviews. Remove the `keep` line once the skill is in use again.", ""]
+    out += table(header + ["Kept since", "Renew by"],
+                 [line(i) + [i["keep"], i["renew"]] for i in sorted(kept, key=lambda i: (i["renew"], i["label"]))])
+
+    out += ["## Reviews to do", "", "Overdue or missing metadata, and in use, new or kept on purpose. "
+            "Overdue skills that are also retire candidates are in that list instead.", ""]
+    out += table(header, [line(i) for i in late if i not in candidates])
 
     out += ["## Install drift", ""]
     out += table(["Finding", "Where", "Entry"], [list(row) for row in sorted(drift)])
@@ -404,6 +435,7 @@ def main() -> int:
     parser.add_argument("--stale-days", type=int, default=90)
     parser.add_argument("--new-days", type=int, default=30)
     parser.add_argument("--bulk", type=int, default=15, help="sessions naming more skills than this are not use")
+    parser.add_argument("--keep-days", type=int, default=180, help="how long a keep decision lasts (default 180)")
     parser.add_argument("--out", type=Path, help="write the report here instead of printing it")
     args = parser.parse_args()
     report = build(args)

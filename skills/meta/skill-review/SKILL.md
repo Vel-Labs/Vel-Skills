@@ -46,6 +46,8 @@ read it critically, and agents check that date when they use it.
 - Publishing a skill that contains secrets, personal data or employer/client data.
 - Retiring, moving or unlinking a skill on the report's word. The report lists
   candidates; a person decides.
+- Adding or renewing a `keep` line to clear a skill from the candidates without
+  a person's decision.
 
 ## The metadata every skill carries
 
@@ -59,11 +61,17 @@ metadata:
   reviewed-by: <person or agent>
   review-every-days: "<N>"                     # internal 90; external and adapted 14 to 30
   review-due: "YYYY-MM-DD"                     # reviewed + review-every-days
+  keep: "YYYY-MM-DD"                           # optional: kept by a person's decision on this day; lasts 180 days
   notes: <one line for the index: what to know before using it>
 ```
 
 Use `notes` for anything a person should see in the index at a glance, for
 example "Upstream telemetry removed; guides only" or "Needs a paid API key".
+
+`keep` records that a person chose to keep a skill the lifecycle report listed
+as a retire candidate. It is a renewal, not a permanent pass: it lasts 180 days,
+and it does not excuse the skill from its reviews. Add, renew or remove it only
+when that person says so.
 
 ## Workflow
 
@@ -117,12 +125,18 @@ python3 skills/meta/skill-review/lifecycle_report.py --include-private \
 2. "Retire candidates" are skills older than 30 days with no use in 90 days.
    "Reviews to do" are overdue skills still in use: review those, and decide on
    the candidates before spending a review on them.
-3. "Install drift" lists copies, broken links, links that leave the library and
+3. For each candidate a person decides: retire it per "Retiring a skill" in
+   [CONTRIBUTING.md](../../../CONTRIBUTING.md), or keep it by adding
+   `keep: "YYYY-MM-DD"` with the day of the decision. Kept skills move to
+   "Kept on purpose" and still need their reviews. The decision lasts 180 days
+   (`--keep-days`). After that the skill is a candidate again, marked "lapsed",
+   until the person renews the date or retires it.
+4. "Install drift" lists copies, broken links, links that leave the library and
    skills kept outside it. Reconcile each from the library.
-4. Use comes from the agents' local session files. The first run reads them all;
+5. Use comes from the agents' local session files. The first run reads them all;
    later runs reuse a cache under `~/.cache/skill-lifecycle/`. A session that
    names more than 15 skills is treated as library upkeep and not counted.
-5. With `--include-private` the report names private skills. Write it outside
+6. With `--include-private` the report names private skills. Write it outside
    this repository and do not paste it into a public place.
 
 ## Checks
@@ -143,4 +157,5 @@ python3 skills/meta/skill-review/lifecycle_report.py --include-private \
 | The index is out of date | Run `build_index.py`; never edit `SKILLS_INDEX.md` by hand. |
 | An agent's local skills folder differs from this library | Run `check_reviews.py --root <that folder>` and reconcile from the library. |
 | The lifecycle report shows no use for a skill you know is used | Use is matched by folder name in session files still on the machine. Check the name, and whether the sessions were deleted or ran on another machine. |
+| A `keep` line is not a real date | `check_reviews.py` reports "keep must be YYYY-MM-DD" and the lifecycle report treats the skill as not kept. Correct the date. |
 | The lifecycle report cannot read compressed session files | It needs Python 3.14 or the `zstd` command. The report says how many files it could not read. |
